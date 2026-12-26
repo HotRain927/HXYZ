@@ -26,9 +26,9 @@ var status:=""
 func setup(player):
     owner=player
     defaults()
-    if OS.has_feature("android"):
-        options.quality=0
-        options.fps=1
+    if owner.weather.phone!=null:
+        options.quality=2
+        options.fps=2
         apply("quality")
         apply("fps")
     # Diagnostic SceneTree runs must not modify the player's preferences.
@@ -74,7 +74,7 @@ func restore():
     if candidate.size()==labels.size():bindings=candidate
     status="部分键位无效，已保留其余自定义按键" if repaired else ""
     for name in DEFAULTS:
-        var value=cfg.get_value("settings",name,DEFAULTS[name])
+        var value=cfg.get_value("settings",name,options[name])
         if typeof(value)==typeof(DEFAULTS[name]):options[name]=value
     options.quality=clampi(options.quality,0,3)
     options.fps=clampi(options.fps,0,LIMIT.size()-1)

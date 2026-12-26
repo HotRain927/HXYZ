@@ -12,11 +12,32 @@ var grove_count := 0
 var room_lamps:Array[OmniLight3D]=[]
 var active_lamp:OmniLight3D
 
+# Index by the fixed hinges and the lamp anchors. Keep the original array
+# order in each bucket for ties, including rooms across a cell boundary.
+var lamp_cells:Dictionary={}
+var door_cells:Dictionary={}
+func index_nearby():
+    for pair in [[room_lamps,lamp_cells,8.],[doors,door_cells,3.]]:
+        var cells:Dictionary=pair[1]
+        cells.clear()
+        for o in pair[0]:
+            var p:Vector3=o.global_position
+            var r:float=pair[2]
+            for x in range(floori((p.x-r)/16.),floori((p.x+r)/16.)+1):
+                for z in range(floori((p.z-r)/16.),floori((p.z+r)/16.)+1):
+                    var key:=Vector2i(x,z)
+                    if not cells.has(key):cells[key]=[]
+                    cells[key].append(o)
+
+func nearby(cells:Dictionary,full:Array,p:Vector3)->Array:
+    if cells.is_empty():return full
+    return cells.get(Vector2i(floori(p.x/16.),floori(p.z/16.)),[])
+
 func set_player_room(at:Vector3, free_camera:bool):
     # Use only the occupied room's shadow map. Check height as well as floor plan.
     var selected:OmniLight3D
     if not free_camera:
-        for lamp in room_lamps:
+        for lamp:OmniLight3D in nearby(lamp_cells,room_lamps,at):
             var delta=lamp.global_position-at
             if absf(delta.x)>7 or absf(delta.z)>6:continue
             var p:Vector3=lamp.get_parent().to_local(at)
@@ -302,7 +323,7 @@ func _ready() -> void:
 func closest_door(p: Vector3) -> Node3D:
     var result: Node3D = null
     var best := 2.3*2.3
-    for d in doors:
+    for d:Node3D in nearby(door_cells,doors,p):
         if absf(d.global_position.y - p.y)>1.6:
             continue
         var delta := p.distance_squared_to(d.to_global(Vector3(0.61,1,0)))

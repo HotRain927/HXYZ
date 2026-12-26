@@ -39,6 +39,7 @@ var streaks:=ShaderMaterial.new()
 var rain_audio:=AudioStreamPlayer.new()
 var finishes:Array[ShaderMaterial]=[]
 var foliage:Array[ShaderMaterial]=[]
+var phone
 var balanced:=false
 var preset:=0
 var dry_preset:=0
@@ -66,18 +67,16 @@ func quality(level:int):
     for m in foliage:
         if m.shader==preload("res://canopy.gdshader"):
             m.set_shader_parameter("wind_range",[25.,40.,58.,76.][level])
-    var mobile:=OS.has_feature("android")
-    if mobile:
-        var view=player.get_viewport()
-        var pixels:float=view.get_visible_rect().size.y*view.get_screen_transform().get_scale().y
-        view.scaling_3d_scale=clampf([720.,840.,960.,1080.][level]/maxf(1.,pixels),.42,1.)
-    var sizes=[1024,2048,2048,4096] if mobile else [2048,4096,8192,8192]
-    RenderingServer.directional_shadow_atlas_set_size(sizes[level],true)
-    env.ssil_enabled=not mobile and level>=2
-    env.ssr_enabled=not mobile and level>0
-    env.ssao_enabled=not mobile and level>0
+    if phone:
+        phone.quality(level)
+    else:
+        RenderingServer.directional_shadow_atlas_set_size([2048,4096,8192,8192][level],true)
+    var full:=RenderingServer.get_current_rendering_method()=="forward_plus"
+    env.ssil_enabled=full and level>=2
+    env.ssr_enabled=full and level>0
+    env.ssao_enabled=(full or RenderingServer.get_current_rendering_method()=="gl_compatibility") and level>0
     env.ssr_max_steps=[16,24,48,64][level]
-    player.get_viewport().msaa_3d=[Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_2X,Viewport.MSAA_4X][level]
+    if not phone:player.get_viewport().msaa_3d=[Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_2X,Viewport.MSAA_4X][level]
 
 
 func toggle_quality() -> void:
@@ -191,6 +190,10 @@ func setup(campus:Node3D, visitor:CharacterBody3D) -> void:
             m.set_shader_parameter("ground",LOOKUP)
     setup_rain()
     seasons.install(campus,LOOKUP)
+    if OS.has_feature("android") or OS.get_cmdline_user_args().has("--phone-profile"):
+        phone=preload("res://phone_render.gd").new()
+        add_child(phone)
+        phone.install(visitor,campus,sun,env)
     update_weather(0.0)
 
 func finish(base:StandardMaterial3D,label:String) -> ShaderMaterial:

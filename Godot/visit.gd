@@ -770,7 +770,8 @@ func adjust_distance() -> void:
     if absf(height-last_height)<2.0:
         return
     last_height = height
-    campus.get_node("Sun").directional_shadow_max_distance = clampf(height*2.42,139.0,1150.0)
+    if weather.phone:weather.phone.shadow_distance(height)
+    else:campus.get_node("Sun").directional_shadow_max_distance = clampf(height*2.42,139.0,1150.0)
 
 
 func update_view(dt:float) -> void:

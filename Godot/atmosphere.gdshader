@@ -2,9 +2,9 @@ shader_type sky;
 
 // Hemispherical transport in linear data channels, baked in Bake/clouds.cpp.
 // R opacity, G sunlit fraction and B altitude, both premultiplied.
-uniform sampler2D clouds : repeat_enable, filter_linear_mipmap;
-uniform sampler2D nimbus : repeat_enable, filter_linear_mipmap;
-uniform sampler2D field : repeat_enable, filter_linear_mipmap;
+uniform highp sampler2D clouds : repeat_enable, filter_linear_mipmap;
+uniform highp sampler2D nimbus : repeat_enable, filter_linear_mipmap;
+uniform highp sampler2D field : repeat_enable, filter_linear_mipmap;
 uniform float storm;
 uniform vec4 season=vec4(0.,1.,0.,0.);
 uniform float drift;
@@ -13,7 +13,7 @@ uniform vec3 period=vec3(0.);
 vec3 transport(vec3 ray) {
     vec2 wind=vec2(sin(TAU*drift),.57*(cos(TAU*drift)-1.))*.30;
     vec3 d=normalize(ray+vec3(wind.x,0.,wind.y)*max(ray.y,0.));
-    float azimuth=atan(d.z,d.x+.000001)/TAU+.5;
+    highp float azimuth=atan(d.z,abs(d.x)<.000001 ? .000001 : d.x)/TAU+.5;
     float elevation=asin(clamp(d.y,.00072,.999999))*(2./PI);
     float lod=AT_CUBEMAP_PASS ? 1.8 : smoothstep(.77,1.,d.y)*1.1;
     vec2 uv=vec2(azimuth,clamp(elevation,.001,.998));
@@ -26,7 +26,7 @@ vec3 transport(vec3 ray) {
 void sky(){
     vec3 d=EYEDIR;
     float y=max(d.y,0.);
-    float mu=clamp(dot(d,LIGHT0_DIRECTION),-1.,1.);
+    highp float mu=clamp(dot(d,LIGHT0_DIRECTION),-1.,1.);
     float forward=max(mu,0.);
 
     // Optical depth grows gradually towards the horizon.
@@ -60,7 +60,7 @@ void sky(){
     air*=1.-.55*build*c.r;
     // The direct disc fades behind thick stratus before the broad halo.
     float opaque=smoothstep(.18,.96,storm);
-    float disk=smoothstep(.999976,.999997,mu)*(1.-opaque);
+    highp float disk=smoothstep(.999976,.999997,mu)*(1.-opaque);
     air+=vec3(.084,.079,.068)*rim*(1.-opaque)*clarity;
     air+=vec3(1.,.95,.86)*(19.*disk+1.45*pow(forward,2110.))*(1.-c.r*.995)*(1.-veil*.5);
     if(storm>.0001){

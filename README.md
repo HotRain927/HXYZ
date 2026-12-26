@@ -10,6 +10,8 @@
 
 **安卓手机（ARM64）**　安装 `HXYZ-Android-arm64.apk` 后横屏游玩。左手推摇杆移动，推到底奔跑，右手滑动转向。点击「展翅」飞行，靠近门、座位或黑板会出现互动键。
 
+安卓 1.0.2 共享电脑版的校园模型、材质贴图和动态天空。首次安装默认「精细」并以 60 帧为目标，覆盖安装沿用已保存的设置。四档画质都会根据负载调整 3D 分辨率，触控界面保持屏幕分辨率。阴影范围、反射精度及实际帧率受设备和画质设置影响。
+
 **Windows 电脑**　下载 `HXYZ-Windows-x64.zip`，完整解压后运行 `HXYZ/Campus.exe`。把 `Campus.pck` 和程序放在一起。无需安装 Godot。游戏从南门开始，单击画面进入操作。
 
 | 操作 | 默认按键 |
@@ -34,6 +36,7 @@
 godot --headless --editor --path Godot --import
 godot --headless --fixed-fps 60 --path Godot --script ../Tests/GateDisplay.gd
 godot --headless --fixed-fps 60 --path Godot --script ../Tests/Routes.gd
+godot --headless --fixed-fps 60 --path Godot --script ../Tests/PhoneRendering.gd -- --phone-profile
 ```
 
 `Godot` 目录包含游玩逻辑和着色器，`Tests` 包含回归检查。`Campus` 和 `Character` 收录辅助建模脚本。开发资源包已含可导入的网格，运行时无需重建模型。原始照片、个人资料、未确认授权的音频与本机制作工程不随仓库分发。
