@@ -2,13 +2,15 @@
 
 第一人称与第三人称校园漫游。穿过南门，到教室写几行字，在球场投篮，或者从荷塘上方飞过。四季、降雨和积雪可以在游戏内切换。
 
-[**下载 Windows 64 位游戏**](https://github.com/HotRain927/HXYZ/releases/latest/download/HXYZ-Windows-x64.zip)　·　[开发资源包](https://github.com/HotRain927/HXYZ/releases/latest/download/HXYZ-Assets.zip)　·　[全部版本](https://github.com/HotRain927/HXYZ/releases)
+[**下载 Windows 64 位游戏**](https://github.com/HotRain927/HXYZ/releases/latest/download/HXYZ-Windows-x64.zip)　·　[**下载安卓 64 位 APK**](https://github.com/HotRain927/HXYZ/releases/latest/download/HXYZ-Android-arm64.apk)　·　[开发资源包](https://github.com/HotRain927/HXYZ/releases/latest/download/HXYZ-Assets.zip)　·　[全部版本](https://github.com/HotRain927/HXYZ/releases)
 
 ![教学楼与荷塘的傍晚](preview.jpg)
 
 ## 开始游戏
 
-下载 `HXYZ-Windows-x64.zip`，完整解压后运行 `HXYZ/Campus.exe`。把 `Campus.pck` 和程序放在一起。无需安装 Godot。游戏从南门开始，单击画面进入操作。
+**安卓手机（ARM64）**　安装 `HXYZ-Android-arm64.apk` 后横屏游玩。左手推摇杆移动，推到底奔跑，右手滑动转向。点击「展翅」飞行，靠近门、座位或黑板会出现互动键。
+
+**Windows 电脑**　下载 `HXYZ-Windows-x64.zip`，完整解压后运行 `HXYZ/Campus.exe`。把 `Campus.pck` 和程序放在一起。无需安装 Godot。游戏从南门开始，单击画面进入操作。
 
 | 操作 | 默认按键 |
 | --- | --- |
