@@ -1,0 +1,42 @@
+[
+ {
+  "name": "Spring",
+  "absorption": [
+   1.0,
+   0.46,
+   0.57
+  ],
+  "roughness": 0.078,
+  "specular": 0.2546648480246427
+ },
+ {
+  "name": "Summer",
+  "absorption": [
+   1.18,
+   0.59,
+   0.77
+  ],
+  "roughness": 0.085,
+  "specular": 0.2546648480246427
+ },
+ {
+  "name": "Autumn",
+  "absorption": [
+   0.92,
+   0.56,
+   0.9
+  ],
+  "roughness": 0.098,
+  "specular": 0.2546648480246427
+ },
+ {
+  "name": "Winter",
+  "absorption": [
+   0.86,
+   0.46,
+   0.38
+  ],
+  "roughness": 0.059,
+  "specular": 0.2546648480246427
+ }
+]

@@ -1,0 +1,27 @@
+config_version=5
+
+[application]
+config/name="滑县一中 · 校园漫游"
+run/main_scene="res://Tour.tscn"
+config/features=PackedStringArray("4.3", "Forward Plus")
+boot_splash/bg_color=Color(0.12,0.18,0.22,1)
+boot_splash/show_image=false
+
+[display]
+window/size/viewport_width=1366
+window/size/viewport_height=768
+window/stretch/mode="canvas_items"
+
+[rendering]
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=1
+anti_aliasing/quality/screen_space_aa=1
+environment/ssao/quality=2
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
+lights_and_shadows/directional_shadow/size=8192
+reflections/reflection_atlas/reflection_count=8
+textures/default_filters/anisotropic_filtering_level=3
+
+
+

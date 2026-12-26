@@ -1,0 +1,48 @@
+extends "NorthPass.gd"
+
+func run():
+    var game=load("res://Tour.tscn").instantiate()
+    root.add_child(game)
+    p=game.get_node("Visitor")
+    p.set_physics_process(false)
+    p.set_process_unhandled_input(false)
+    p.get_node("HUD").visible=false
+    p.set("third_person",false)
+    p.get("avatar").visible=false
+    p.get("contact").visible=false
+    var weather=p.get("weather")
+    weather.quality(2)
+    weather.set_physics_process(false)
+    weather.update_weather(20.)
+    await physics_frame
+    await physics_frame
+    await capture("Gate",Vector3(-8,1.74,11),Vector3(-13,4.45,0),54.)
+    await capture("Flag",Vector3(6,1.65,-43),Vector3(0,3,-23),57.)
+    await capture("Cases",Vector3(-42.87,1.61,-169.4),Vector3(-44.6,1.6,-178),70.)
+    await capture("Forum",Vector3(8,4,-117),Vector3(0,10,-173),47.)
+    await capture("Teaching",Vector3(-24,3.36,-97),Vector3(-53,8,-85),56.)
+    await capture("Link",Vector3(-63,3.92,-237),Vector3(-43,3.04,-228),57.)
+    await capture("Underside",Vector3(43,1.75,-201),Vector3(43,1.96,-232),66.)
+    await capture("Terrace",Vector3(43,5.61,-261),Vector3(43,5.86,-285),61.)
+    await capture("East",Vector3(113,2.06,-265),Vector3(123,4.13,-283),53.)
+    await capture("West",Vector3(-94,2.04,-267),Vector3(-109,4.08,-285),62.)
+    await capture("Lower",Vector3(115.2,1.61,-284.23),Vector3(89,1.63,-284.91),71.)
+    await capture("Upper",Vector3(46.5,5.65,-284.32),Vector3(68,5.46,-284.89),69.)
+    await capture("Entry",Vector3(78,1.6,-282.12),Vector3(78,1.76,-287.43),61.)
+    await capture("Inside",Vector3(78,1.64,-293),Vector3(91.7,1.63,-299.2),63.)
+    await capture("InsideB",Vector3(-44.4,5.64,-295.97),Vector3(-69,5.68,-300),60.)
+    await capture("Servery",Vector3(114,1.64,-299.06),Vector3(106,1.63,-306.65),66.)
+    await capture("Bank",Vector3(-106,9,-254),Vector3(-92,1,-233),53.)
+    await capture("Bridge",Vector3(-94.3,1.64,-226),Vector3(-94.6,0.87,-236),44.)
+    await capture("Pond",Vector3(-145,89,-218),Vector3(-95,1,-251),49.)
+    await capture("Gym",Vector3(-284,3.52,-114),Vector3(-308.5,9,-60),43.)
+    await capture("Residence",Vector3(-323,3.01,-257),Vector3(-324,10,-328),41.)
+    await capture("Basket",Vector3(-220.1,1.69,-115),Vector3(-222,2.8,-122),69.)
+    await capture("Boards",Vector3(-30.66,1.67,-144),Vector3(-33.45,1.43,-147.2),61.)
+    await capture("Gallery",Vector3(-14,5.7,-191),Vector3(-15,5.72,-196),52.)
+    weather.cycle.select(2)
+    weather.update_weather(20.)
+    await capture("Dusk",Vector3(-215,2.74,-116),Vector3(-325,23,-132),58.)
+    await capture("Afterglow",Vector3(-206,13,-213),Vector3(-302,21,-214),56.)
+    print("DONE errors=",errors)
+    quit(errors)

@@ -1,0 +1,41 @@
+# HXYZ · 滑县一中东校区
+
+第一人称与第三人称校园漫游。穿过南门，到教室写几行字，在球场投篮，或者从荷塘上方飞过。四季、降雨和积雪可以在游戏内切换。
+
+[**下载 Windows 64 位游戏**](../../releases/latest/download/HXYZ-Windows-x64.zip)　·　[开发资源包](../../releases/latest/download/HXYZ-Assets.zip)　·　[全部版本](../../releases)
+
+![教学楼与荷塘的傍晚](preview.jpg)
+
+## 开始游戏
+
+下载 `HXYZ-Windows-x64.zip`，完整解压后运行 `HXYZ/Campus.exe`。把 `Campus.pck` 和程序放在一起。无需安装 Godot。游戏从南门开始，单击画面进入操作。
+
+| 操作 | 默认按键 |
+| --- | --- |
+| 移动、加速 | WASD、Shift |
+| 开门、互动 | E、F |
+| 跳跃、展翅或收翼 | 空格、双击空格 |
+| 飞行下降、螺旋冲刺 | Q、Shift + T |
+| 切换视角、摄影 | V、P |
+| 动作轮盘、天气 | 长按鼠标中键、分号键 |
+| 设置与改键 | Esc |
+
+## 从源码运行
+
+1. 获取本仓库代码及同版本的 `HXYZ-Assets.zip`。模型、烘焙光照和音效独立打包，单独下载源码无法运行。
+2. 将资源包解压到仓库根目录，合并 `Godot` 文件夹。确认 `Godot/Huaxian.glb` 和 `Godot/project.godot` 在同一层。
+3. 使用 Godot 4.8 标准版导入 `Godot/project.godot`。首次导入需要处理网格、贴图和光照文件。完成后按 F5。
+
+安装 Godot 命令行工具后，也可以在仓库根目录运行以下检查。
+
+```sh
+godot --headless --editor --path Godot --import
+godot --headless --fixed-fps 60 --path Godot --script ../Tests/GateDisplay.gd
+godot --headless --fixed-fps 60 --path Godot --script ../Tests/Routes.gd
+```
+
+`Godot` 目录包含游玩逻辑和着色器，`Tests` 包含回归检查。`Campus` 和 `Character` 收录辅助建模脚本。开发资源包已含可导入的网格，运行时无需重建模型。原始照片、个人资料、未确认授权的音频与本机制作工程不随仓库分发。
+
+## 许可
+
+项目代码按 [MIT](LICENSE) 授权。模型、贴图、音频、标志等资源另见 [NOTICE.md](NOTICE.md)。个人制作，非校方官方产品。建筑比例和校园布局按参考资料近似还原。

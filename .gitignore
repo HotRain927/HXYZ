@@ -1,0 +1,17 @@
+.godot/
+__pycache__/
+*.tmp
+*.log
+*.blend1
+*.zip
+*.pck
+*.exe
+*.mp4
+Godot/*.import
+Godot/**/*.import
+Godot/*.png
+Godot/*.glb
+Godot/*.res
+Godot/Baked/*
+!Godot/Baked/*.json
+Godot/sfx/

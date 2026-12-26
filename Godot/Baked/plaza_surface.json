@@ -1,0 +1,26 @@
+{
+ "Travertine": {
+  "roughness": 0.55,
+  "joint_m": 0.0055
+ },
+ "Terracotta": {
+  "roughness": 0.77,
+  "joint_m": 0.006
+ },
+ "BridgeGranite": {
+  "roughness": 0.66,
+  "joint_m": 0.005
+ },
+ "Granite": {
+  "roughness": 0.52,
+  "joint_m": 0.004
+ },
+ "DarkBrick": {
+  "roughness": 0.81,
+  "joint_m": 0.008
+ },
+ "Slate": {
+  "roughness": 0.72,
+  "joint_m": 0.005
+ }
+}
