@@ -2,6 +2,8 @@ extends RefCounted
 # In the front photograph x=349,441,623,714 are the outside and split lines.
 # Retain the model's 86 inch active glass. The photo shows about 178 px
 # of glass inside the 182 px module, with a narrow border on each side.
+const CLOCK:=Vector2(1.78,2.512) # room Z, Y
+const CLOCK_SCALE:=.59
 const CENTER:=2.
 const HEIGHT:=1.71
 const WIDTH:=3.90
@@ -37,8 +39,8 @@ static func fit(room:ArrayMesh):
             var p:=v[j]
             if p.x> -5.995:continue
             if p.z> -2.78 and p.z< -2.16 and p.y>2.62 and p.y<3.24 and name in ["DarkBrick","Plaster","Slate"]:
-                p.z=1.78+(p.z+2.47)*.59
-                p.y=2.512+(p.y-2.93)*.59
+                p.z=CLOCK.x+(p.z+2.47)*CLOCK_SCALE
+                p.y=CLOCK.y+(p.y-2.93)*CLOCK_SCALE
             elif p.z>= -1.72 and p.z<=5.72 and p.y>.8 and p.y<2.60:
                 match name:
                     "292d36":

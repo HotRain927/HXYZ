@@ -118,12 +118,13 @@ func _init():
     wall_mesh=commit()
     desks()
 
-func add_detail(parent,title,mesh,pos,limit):
+static func add_detail(parent,title,mesh,pos,limit,margin:=0.):
     var part=MeshInstance3D.new()
     part.name=title
     part.mesh=mesh
     part.position=pos
     part.visibility_range_end=limit
+    part.visibility_range_end_margin=margin
     part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     parent.add_child(part)
 

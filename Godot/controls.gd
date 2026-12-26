@@ -18,12 +18,19 @@ var options:=DEFAULTS.duplicate()
 var bindings:={}
 var labels:=NAMES.duplicate()
 var path:="user://campus-controls.cfg"
+var stick:=Vector2.ZERO
+var pressed:={}
 var owner
 var status:=""
 
 func setup(player):
     owner=player
     defaults()
+    if OS.has_feature("android"):
+        options.quality=0
+        options.fps=1
+        apply("quality")
+        apply("fps")
     # Diagnostic SceneTree runs must not modify the player's preferences.
     if OS.get_cmdline_args().has("--script"):
         path=""
@@ -88,10 +95,10 @@ func apply(name:String):
         "fps":Engine.max_fps=LIMIT[options.fps]
         "volume":AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.00001,options.volume*.01)))
         "fullscreen":
-            if DisplayServer.get_name()!="headless":
+            if not OS.has_feature("android") and DisplayServer.get_name()!="headless":
                 DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if options.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
         "vsync":
-            if DisplayServer.get_name()!="headless":
+            if not OS.has_feature("android") and DisplayServer.get_name()!="headless":
                 DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if options.vsync else DisplayServer.VSYNC_DISABLED)
 
 func set_option(name:String,value):
@@ -122,6 +129,7 @@ func action(event:InputEvent)->int:
     return found if found!=null else 0
 
 func down(id:int)->bool:
+    if pressed.has(id):return true
     var k:int=bindings[id]
     return Input.is_mouse_button_pressed(-k) if k<0 else Input.is_physical_key_pressed(k)
 

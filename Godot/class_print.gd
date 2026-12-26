@@ -1,10 +1,11 @@
 extends RefCounted
+const Board=preload("res://teaching_board.gd")
 
 static func build():
     var st=SurfaceTool.new()
     st.begin(Mesh.PRIMITIVE_TRIANGLES)
-    panel(st,-6.161,4.68,1.71,1.78,1.52,0,0,512,512)
-    panel(st,-6.161,-.68,1.71,1.78,1.52,512,0,512,512)
+    # Leave the ruled right leaf uncovered. Share dimensions with the writing canvas.
+    panel(st,-6.161,Board.CENTER+Board.WRITE_OFFSET,Board.HEIGHT,Board.WRITE_WIDTH,Board.WRITE_HEIGHT,0,0,512,512)
     panel(st,-6.26,-2.37,1.81,1.38,1.26,1024,0,1024,512)
     panel(st,6.24,2,1.78,6.37,1.54,0,646,2048,378)
     panel(st,6.24,2,2.99,6.85,.53,0,512,2048,134)
@@ -22,7 +23,7 @@ static func build():
         for p in [Vector2.ZERO,Vector2.from_angle(TAU*i/64.),Vector2.from_angle(TAU*(i+1)/64.)]:
             art.set_uv(Vector2(.25+.249*p.x,.5+.498*p.y))
             art.set_normal(Vector3.RIGHT)
-            art.add_vertex(Vector3(-6.171,2.93-.252*p.y,-2.47-.252*p.x))
+            art.add_vertex(Vector3(-6.171,Board.CLOCK.y-.252*Board.CLOCK_SCALE*p.y,Board.CLOCK.x-.252*Board.CLOCK_SCALE*p.x))
     panel(art,-6.274,-3.444,2.01,.715,1.167,1024,0,512,1024)
     for p in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
         art.set_normal(Vector3.BACK)

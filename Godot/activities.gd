@@ -1,6 +1,7 @@
 extends Node
 # Measurements in Class mesh coordinates. The bay transform handles both
 # wings and the reduced X scale of the teaching blocks.
+const Fixtures=preload("res://classroom_details.gd")
 const Board=preload("res://teaching_board.gd")
 const Layout=preload("res://study_layout.gd")
 const PANES=[-4.815,-.535,3.745]
@@ -72,8 +73,8 @@ func setup(player):
     sash=kit(parts)
     for lamp in p.campus.room_lamps:
         var host=lamp.get_parent()
-        detail(host,switches,Vector3.ZERO,"LightSwitches")
-        for i in PANES.size():detail(host,sash,Vector3(PANES[i],1.796,7.82),"Sash"+str(i))
+        Fixtures.add_detail(host,"LightSwitches",switches,Vector3.ZERO,19.,2.)
+        for i in PANES.size():Fixtures.add_detail(host,"Sash"+str(i),sash,Vector3(PANES[i],1.796,7.82),19.,2.)
     p.get_window().focus_exited.connect(cancel)
 
 func kit(parts:Array)->Mesh:
@@ -90,16 +91,6 @@ func kit(parts:Array)->Mesh:
     mat.roughness=.45
     st.set_material(mat)
     return st.commit()
-
-func detail(host:Node3D,mesh:Mesh,where:Vector3,label:String):
-    var part:=MeshInstance3D.new()
-    part.name=label
-    part.mesh=mesh
-    part.position=where
-    part.visibility_range_end=19.
-    part.visibility_range_end_margin=2.
-    part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    host.add_child(part)
 
 func available()->bool:
     return not (p.fly or p.jet or p.swimming or p.low or p.action!="" or p.jump_load>0. or p.immersion>.01) and p.is_on_floor()
@@ -241,7 +232,7 @@ func seated(dt:float):
         sitting=false
         p.last_space=-1000
         p.contact.visible=true
-        p.hud.show()
+        p.hud.visible=p.touch==null
         p.update_view(0.)
 
 func cancel():
@@ -297,15 +288,7 @@ func tick(dt:float)->bool:
     if sitting:
         seated(dt)
     if Engine.get_physics_frames()%6==0 and not sitting:scan()
-    var action:=""
-    if sitting:action="起立   ·   Esc 返回"
-    elif court.charging:action="松开投篮   ·   Esc 取消"
-    elif target=="shot" and not court.flying:action="按住蓄力投篮   ·   命中 %d / %d"%[court.made,court.attempts]
-    elif target=="lamp":action="关灯" if power.get(room.name,true) else "开灯"
-    elif target=="window":action="关窗" if gap.get(window_id(),false) else "推窗"
-    elif target=="board":action="黑板书写"
-    elif target=="seat":action="坐下    "+p.keys.title(KEY_SHIFT)+"+"+p.keys.title(KEY_F)+"   坐中间"
-    var next:String=p.keys.title(KEY_F)+"   "+action if action!="" else ""
+    var next:=interaction_hint() if p.touch==null else ""
     if life>0.:next=message
     if court.result_time>0.:next=court.result
     if next!=hint or (tip.visible and absf(tip.position.y-p.get_viewport().get_visible_rect().size.y+177.)>.5):
@@ -315,3 +298,14 @@ func tick(dt:float)->bool:
         tip.position=Vector2((p.get_viewport().get_visible_rect().size.x-tip.size.x)*.5,p.get_viewport().get_visible_rect().size.y-177.)
         tip.visible=not next.is_empty()
     return sitting or court.charging
+
+func interaction_hint()->String:
+    var action:=""
+    if sitting:action="起立   ·   Esc 返回"
+    elif court.charging:action="松开投篮   ·   Esc 取消"
+    elif target=="shot" and not court.flying:action="按住蓄力投篮   ·   命中 %d / %d"%[court.made,court.attempts]
+    elif target=="lamp":action="关灯" if power.get(room.name,true) else "开灯"
+    elif target=="window":action="关窗" if gap.get(window_id(),false) else "推窗"
+    elif target=="board":action="黑板书写"
+    elif target=="seat":action="坐下    "+p.keys.title(KEY_SHIFT)+"+"+p.keys.title(KEY_F)+"   坐中间"
+    return p.keys.title(KEY_F)+"   "+action if action!="" else ""

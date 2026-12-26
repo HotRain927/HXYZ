@@ -26,6 +26,25 @@ func width(mesh:Mesh,key:String)->Vector2:
             hi=hi.max(Vector2(p.z,p.y))
     return hi-lo
 
+# Check artwork separately. The frame and editable canvas can be correct
+# while the printed panels still project onto the surrounding wall.
+func check_art():
+    var mesh:Mesh=preload("res://class_print.gd").build()
+    var points:=0
+    for vertex in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+        if absf(vertex.x+6.161)>.001:continue
+        points+=1
+        var offset:float=vertex.z-Board.CENTER
+        ck(offset>Board.HALF_SCREEN and offset<Board.WIDTH*.5 and absf(vertex.y-Board.HEIGHT)<Board.FRAME_HEIGHT*.5,"printed chalk inside left leaf")
+    ck(points==6,"one printed leaf with right grid unobstructed")
+    var dial:=AABB()
+    var count:=0
+    for vertex in mesh.surface_get_arrays(1)[Mesh.ARRAY_VERTEX]:
+        if absf(vertex.x+6.171)>.001:continue
+        dial=AABB(vertex,Vector3.ZERO) if count==0 else dial.expand(vertex)
+        count+=1
+    ck(count>0 and dial.get_center().distance_to(Vector3(-6.171,2.512,1.78))<.002 and absf(dial.size.y-.29736)<.002,"clock face aligned with clock and hands")
+
 func _initialize():run.call_deferred()
 func run():
     var game=load("res://Tour.tscn").instantiate()
@@ -39,6 +58,7 @@ func run():
     var groups=model.find_children("PupilDesks","MultiMeshInstance3D",true,false)
     var rooms=model.find_children("Room_*","MeshInstance3D",true,false)
     ck(rooms.size()==160,"room count")
+    check_art()
     var measured={}
     for each in rooms:
         if not measured.has(each.mesh):

@@ -45,7 +45,7 @@ func finish_drag():
 
 func focus_lost():
     if visible:close(false)
-    if DisplayServer.get_name()!="headless":
+    if player.touch==null and DisplayServer.get_name()!="headless":
         Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
         player.set_meta("click_to_play",true)
         player.display_time=0.
@@ -75,7 +75,7 @@ func present(id:int,hold:=false):
     stick=hold
     origin=(get_viewport_rect().size*.5).round()
     # The hold wheel integrates relative motion. Never warp the desktop pointer.
-    if not hold and DisplayServer.get_name()!="headless":
+    if player.touch==null and not hold and DisplayServer.get_name()!="headless":
         Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
     cursor=origin if hold else get_viewport().get_mouse_position()
     queue_redraw()
@@ -90,7 +90,7 @@ func close(capture:=true):
     stick=false
     zones.clear()
     player.get_node("HUD").visible=saved_hud
-    if capture and DisplayServer.get_name()!="headless" and get_window().has_focus() and not player.has_meta("click_to_play"):
+    if player.touch==null and capture and DisplayServer.get_name()!="headless" and get_window().has_focus() and not player.has_meta("click_to_play"):
         Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
     player.last_space=-1000
 
@@ -131,9 +131,10 @@ func _draw():
     box(Rect2(0,0,width,596),Color(.044,.10,.147,.974),22,EDGE)
     text_at(30,43,"校园漫游",21,WHITE)
     text_at(136,42,"滑县一中",15,SEA)
-    button(Rect2(width-90,16,63,36),"Esc","close",false,15)
-    var span:float=(width-60.)/4.
-    for i in 4:
+    button(Rect2(width-90,16,63,36),"返回" if player.touch!=null else "Esc","close",false,15)
+    var tabs:=3 if player.touch!=null else 4
+    var span:float=(width-60.)/tabs
+    for i in tabs:
         button(Rect2(30+i*span,68,span-5,42),TABS[i],"page"+str(i),page==i)
     if page==0:settings()
     if page==2:weather_panel()
@@ -146,7 +147,7 @@ func anchor()->Vector2:
     return Vector2.ZERO if page==1 else origin-Vector2(442,298)*factor
 
 func settings():
-    for i in 2:
+    for i in (1 if player.touch!=null else 2):
         button(Rect2(31+i*151,132,142,38),["画面与声音","按键控制"][i],"section"+str(i),section==i,16)
     if section==1:
         key_panel()
@@ -156,13 +157,18 @@ func settings():
     for i in 4:button(Rect2(273+146*i,190,137,40),keys.QUALITY[i],"quality"+str(i),o.quality==i)
     text_at(34,275,"帧率上限")
     for i in 6:button(Rect2(273+97*i,247,89,40),["不限","30","60","90","120","144"][i],"fps"+str(i),o.fps==i)
-    text_at(34,332,"显示方式")
-    button(Rect2(273,304,282,40),"全屏   "+("开" if o.fullscreen else "关"),"fullscreen",o.fullscreen)
-    button(Rect2(564,304,282,40),"垂直同步   "+("开" if o.vsync else "关"),"vsync",o.vsync)
+    if player.touch!=null:
+        text_at(34,332,"触屏操作")
+        button(Rect2(273,304,282,40),"自由镜头","fly",player.fly)
+        button(Rect2(564,304,282,40),"摄影模式","photo")
+    else:
+        text_at(34,332,"显示方式")
+        button(Rect2(273,304,282,40),"全屏   "+("开" if o.fullscreen else "关"),"fullscreen",o.fullscreen)
+        button(Rect2(564,304,282,40),"垂直同步   "+("开" if o.vsync else "关"),"vsync",o.vsync)
     for i in 2:
         var k:String=["sensitivity","volume"][i]
         var y:=392+i*58
-        text_at(34,y+5,"鼠标灵敏度" if i==0 else "主音量")
+        text_at(34,y+5,("滑动灵敏度" if player.touch!=null else "鼠标灵敏度") if i==0 else "主音量")
         var f:=inverse_lerp(20.,240.,o[k]) if i==0 else float(o[k])*.01
         box(Rect2(277,y-4,473,7),EDGE,3)
         box(Rect2(277,y-4,473*f,7),SEA,3)
@@ -246,7 +252,7 @@ func weather_panel():
     var next_sky:int=weather.dry_preset if weather.raining else weather.rain_preset
     for i in 4:
         button(Rect2(30+i*101,517,95,32),seasons.NAMES[i],"season"+str(i),seasons.selected==i,16)
-    text_at(31,576,"↑↓ 天气   ←→ 时段   PgUp/Dn 四季   "+keys.title(KEY_K)+" "+sky_label(next_sky),14,SOFT)
+    text_at(31,576,"点击天气、时段或季节即时切换" if player.touch!=null else "↑↓ 天气   ←→ 时段   PgUp/Dn 四季   "+keys.title(KEY_K)+" "+sky_label(next_sky),14,SOFT)
     button(Rect2(351,555,77,32),"完成","close",true,15)
     
 func empty_panel():
@@ -283,7 +289,7 @@ func wheel():
     text_at(origin.x-82,origin.y-1,"动作" if pick<0 else TITLES[pick],22,WHITE,164,true)
     text_at(origin.x-82,origin.y+26,"中心取消" if pick<0 else ("松开确认" if stick else "点击确认"),14,SEA,164,true)
     box(Rect2(origin.x-226,origin.y+254,452,44),INK,22)
-    text_at(origin.x-226,origin.y+282,"移动鼠标选动作    左键确认    Esc 取消",17,WHITE,452,true)
+    text_at(origin.x-226,origin.y+282,"轻触选择动作，点击中心返回" if player.touch!=null else "移动鼠标选动作    左键确认    Esc 取消",17,WHITE,452,true)
 
 func choose():
     var i:=pick
@@ -298,6 +304,9 @@ func slider():
 func hit(s:String):
     match s:
         "close":close()
+        "fly","photo":
+            close(false)
+            player.touch.send(KEY_TAB if s=="fly" else KEY_P)
         "reset":
             keys.defaults()
             keys.save()

@@ -41,6 +41,7 @@ func setup(p,f:Font):
         path=""
     else:
         var folder:=OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+        if OS.has_feature("android"):folder=""
         shots=folder.path_join("滑县一中校园漫游") if not folder.is_empty() else "user://Photos"
         restore()
     hide()
@@ -160,7 +161,7 @@ func step(dt:float):
 func consume(e:InputEvent)->bool:
     if pending:return true
     if active and e is InputEventMouseMotion:
-        if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+        if player.touch!=null or Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
             var gain:float=.000023*keys.options.sensitivity*minf(1.,eye.fov/63.)
             angles.x=clampf(angles.x-e.relative.y*gain,-1.56,1.56)
             angles.y-=e.relative.x*gain
@@ -213,10 +214,14 @@ func shutter():
     var overlay:CanvasLayer=player.get_node("HUD")
     var shown:=overlay.visible
     overlay.hide()
+    if player.touch:
+        player.touch.reset()
+        player.touch.hide()
     await RenderingServer.frame_post_draw
     if not is_inside_tree():return
     var image:=get_viewport().get_texture().get_image()
     overlay.visible=shown
+    if player.touch:player.touch.show()
     pending=false
     var out:=save_image(image)
     var note:="截图保存失败，请检查图片目录" if out.is_empty() else "已保存   "+out
@@ -234,6 +239,7 @@ func _draw():
         for t in [1./3.,2./3.]:
             draw_line(Vector2(size.x*t,0),Vector2(size.x*t,size.y),Color(1.,1.,1.,.42),1.)
             draw_line(Vector2(0,size.y*t),Vector2(size.x,size.y*t),Color(1.,1.,1.,.42),1.)
+    if player.touch!=null:return
     var sc:=minf(1.,size.x/964.)
     var accent:=Color("94e3cf")
     var ink:=Color("eef5f3")

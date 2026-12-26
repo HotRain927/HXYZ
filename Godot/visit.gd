@@ -3,6 +3,7 @@ extends CharacterBody3D
 @onready var eye: Camera3D = $Eye
 @onready var campus = $"../Campus"
 @onready var avatar = $Yellow
+var touch
 var third_person := true
 var orbit_distance := 3.38
 var follow_length := 3.38
@@ -221,18 +222,6 @@ func clear_swim() -> void:
 func setup_foley() -> void:
     shoes.setup(self,weather.SURFACES+["snow"])
     for i in 4:wet_bank.append(load("res://sfx/water"+str(i)+".wav"))
-    var folder:=OS.get_executable_path().get_base_dir() if not OS.has_feature("editor") else ProjectSettings.globalize_path("res://")
-    for ext in ["wav","mp3","ogg"]:
-        var path:=folder.path_join("Aces."+ext)
-        if not FileAccess.file_exists(path):continue
-        var clip:AudioStream
-        match ext:
-            "wav":clip=AudioStreamWAV.load_from_file(path)
-            "mp3":clip=AudioStreamMP3.load_from_file(path)
-            "ogg":clip=AudioStreamOggVorbis.load_from_file(path)
-        if clip:
-            effects.rise_chime.stream=clip
-            break
 
 func ankle_at(side:float)->Vector3:
     var sole:Vector3=avatar.rig.get_bone_global_pose(avatar.joint["Foot.L" if side>0 else "Foot.R"]).origin
@@ -311,7 +300,7 @@ func start_action(id:String) -> void:
         play_fx("swing",-7.5,randf_range(0.94,1.08))
     if id=="laugh":
         avatar.facing=rotation.y
-        play_fx("belly_laugh",-15.,1.22)
+        play_fx("belly_laugh",-5.5)
     if id=="roll":
         roll_direction=Vector3(velocity.x,0,velocity.z).normalized()
         avatar.facing=atan2(roll_direction.x,roll_direction.z)
@@ -322,7 +311,13 @@ func space_pressed() -> void:
     if fly or action=="roll":
         return
     var now:=Time.get_ticks_msec()
-    if now-last_space<=350 and not low:
+    if touch==null and now-last_space<=350 and not low:
+        toggle_wings()
+    else:
+        single_jump(now)
+
+func toggle_wings():
+    if not (fly or low or action=="roll"):
         jet=not jet
         last_space=-1000
         cancel_action()
@@ -337,16 +332,17 @@ func space_pressed() -> void:
             # Drop on the second tap, even during the automatic ascent.
             # The wings fold visually while the capsule is already falling.
             velocity=Vector3.DOWN*maxf(FOLD_DESCENT,-velocity.y)
-    else:
-        last_space=now
-        if swimming and dive_depth>.05:
-            surfacing=true
-        elif swimming:
-            set_swimming(false)
-            velocity.y=5.68
-        elif is_on_floor() and not jet and not low:
-            cancel_action()
-            jump_load=LOAD_TIME
+
+func single_jump(now:int):
+    last_space=now
+    if swimming and dive_depth>.05:
+        surfacing=true
+    elif swimming:
+        set_swimming(false)
+        velocity.y=5.68
+    elif is_on_floor() and not jet and not low:
+        cancel_action()
+        jump_load=LOAD_TIME
 
 func crouch_shape(down:bool) -> void:
     if low==down:
@@ -545,12 +541,11 @@ func _ready() -> void:
         l.position = Vector2(24,get_viewport().get_visible_rect().size.y-110.0 if i==0 else 24)
         if i==0:
             l.set_anchors_preset(Control.PRESET_BOTTOM_LEFT, false)
-        if i==0:
             hud = l
         else:
             marker = l
     # Scripted scene checks must never grab the user's desktop cursor.
-    if DisplayServer.get_name()!="headless" and get_tree().get_script()==null:
+    if not OS.has_feature("android") and DisplayServer.get_name()!="headless" and get_tree().get_script()==null:
         set_meta("click_to_play",true)
     var camera_ball := SphereShape3D.new()
     camera_ball.radius=0.152
@@ -566,6 +561,18 @@ func _ready() -> void:
     activities.setup(self)
     $HUD.add_child(photo_mode)
     photo_mode.setup(self,f)
+    if OS.has_feature("android") or "--touch-preview" in OS.get_cmdline_user_args():
+        if has_meta("click_to_play"):remove_meta("click_to_play")
+        touch=preload("res://touch_controls.gd").new()
+        var pad_layer=CanvasLayer.new()
+        pad_layer.layer=10
+        add_child(pad_layer)
+        pad_layer.add_child(touch)
+        marker.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+        marker.grow_horizontal=Control.GROW_DIRECTION_BOTH
+        marker.position.y=28
+        touch.setup(self,f)
+        hud.hide()
     spawn_gate()
 
 func _exit_tree() -> void:
@@ -628,7 +635,7 @@ func _unhandled_input(e: InputEvent) -> void:
         return
     if activities.consume(e):return
     if photo_mode.consume(e):return
-    if e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+    if e is InputEventMouseMotion and (touch!=null or Input.mouse_mode==Input.MOUSE_MODE_CAPTURED):
         var gain:float=.000023*keys.options.sensitivity
         rotate_y(-e.relative.x*gain)
         if orbit_blend>0:
@@ -636,7 +643,7 @@ func _unhandled_input(e: InputEvent) -> void:
         else:
             eye.rotation.x=clampf(eye.rotation.x-e.relative.y*gain,-1.55,1.55)
     if e is InputEventMouseButton and e.pressed:
-        if Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name()!="headless":
+        if touch==null and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name()!="headless":
             Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
             return
         if e.button_index==MOUSE_BUTTON_WHEEL_UP:orbit_distance=maxf(2.21,orbit_distance-.3)
@@ -673,7 +680,7 @@ func _unhandled_input(e: InputEvent) -> void:
                 if jet and not fly:
                     dash_time=.34
             KEY_CTRL:
-                if not fly and not jet and not ctrl_latch and keys.down(KEY_SHIFT) and Vector2(velocity.x,velocity.z).length()>3.1:
+                if not fly and not jet and not ctrl_latch and sprinting() and Vector2(velocity.x,velocity.z).length()>3.1:
                     start_action("roll")
             KEY_TAB:
                 clear_swim()
@@ -697,7 +704,16 @@ func _unhandled_input(e: InputEvent) -> void:
                 space_pressed()
 
 func held(k: Key) -> float:
-    return 1.0 if keys.down(k) else 0.0
+    if keys.down(k):return 1.
+    match k:
+        KEY_W:return maxf(0.,-keys.stick.y)
+        KEY_S:return maxf(0.,keys.stick.y)
+        KEY_A:return maxf(0.,-keys.stick.x)
+        KEY_D:return maxf(0.,keys.stick.x)
+    return 0.
+
+func sprinting()->bool:
+    return keys.down(KEY_SHIFT) or keys.stick.length()>.87
 
 func _physics_process(dt: float) -> void:
     if panels.visible:return
@@ -710,7 +726,7 @@ func _physics_process(dt: float) -> void:
         return
     if activities.tick(dt):return
     var v := Vector3(held(KEY_D)-held(KEY_A),0.0,held(KEY_S)-held(KEY_W)).normalized()
-    var sprint := keys.down(KEY_SHIFT)
+    var sprint:=sprinting()
     if fly:
         var free := eye.global_basis*v + Vector3.UP*(held(KEY_SPACE)-held(KEY_Q))
         global_position += free.normalized()*(55.0 if sprint else 15.0)*dt
@@ -720,11 +736,15 @@ func _physics_process(dt: float) -> void:
     update_view(dt)
     if activities.court.flying:activities.court.aim_camera()
     adjust_distance()
-    if Engine.get_physics_frames()%6==0:
-        campus.set_player_room(global_position,fly)
     display_time -= dt
-    if Engine.get_physics_frames()%6==0 or hud.text.is_empty():
+    var refresh:=Engine.get_physics_frames()%6==0
+    if refresh:campus.set_player_room(global_position,fly)
+    if refresh or (touch==null and hud.text.is_empty()):
         near_door = campus.closest_door(global_position+Vector3.UP) if not fly else null
+        if touch!=null:
+            marker.text=notice
+            marker.visible=display_time>0.
+            return
         var mode:="步行"
         if low:mode="蹲行"
         elif sprint and v.length_squared()>0:mode="奔跑"

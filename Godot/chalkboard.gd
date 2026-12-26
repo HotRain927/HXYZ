@@ -72,7 +72,7 @@ func begin(p,room:MeshInstance3D,side:int):
     old_hud=p.get_node("HUD").visible
     old_mouse=Input.mouse_mode
     p.get_node("HUD").hide()
-    if DisplayServer.get_name()!="headless":Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+    if p.touch==null and DisplayServer.get_name()!="headless":Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
     arrange()
     show()
 
@@ -87,7 +87,7 @@ func finish():
     drawing=0
     player.get_node("HUD").visible=old_hud
     player.last_space=-1000
-    if DisplayServer.get_name()!="headless" and get_window().has_focus() and not player.has_meta("click_to_play"):Input.mouse_mode=old_mouse
+    if player.touch==null and DisplayServer.get_name()!="headless" and get_window().has_focus() and not player.has_meta("click_to_play"):Input.mouse_mode=old_mouse
     hide()
 
 func flush():
@@ -175,5 +175,5 @@ func _draw():
             if selected:draw_rect(rect.grow(4*u),Color.WHITE,false,2*u)
         draw_rect(rect,col)
         text_at(rect.position+Vector2(0,30*u),NAMES[i],93,18,Color("173338") if selected or i<4 else Color.WHITE)
-    text_at(area.position+Vector2((SIZE.x-800)*.5,SIZE.y+100)*u,"左键书写    右键擦除    Ctrl + Z 撤销    Esc 完成并返回教室",800,16,Color("d3dfdf"))
+    text_at(area.position+Vector2((SIZE.x-800)*.5,SIZE.y+100)*u,"手指书写    点击板擦切换擦除    完成后返回教室" if player.touch else "左键书写    右键擦除    Ctrl + Z 撤销    Esc 完成并返回教室",800,16,Color("d3dfdf"))
     if area.has_point(pointer):draw_circle(pointer,(20 if drawing==2 or mode==4 else 4)*u,Color.WHITE,false,1.5,true)

@@ -66,10 +66,16 @@ func quality(level:int):
     for m in foliage:
         if m.shader==preload("res://canopy.gdshader"):
             m.set_shader_parameter("wind_range",[25.,40.,58.,76.][level])
-    RenderingServer.directional_shadow_atlas_set_size([2048,4096,8192,8192][level],true)
-    env.ssil_enabled=level>=2
-    env.ssr_enabled=level>0
-    env.ssao_enabled=level>0
+    var mobile:=OS.has_feature("android")
+    if mobile:
+        var view=player.get_viewport()
+        var pixels:float=view.get_visible_rect().size.y*view.get_screen_transform().get_scale().y
+        view.scaling_3d_scale=clampf([720.,840.,960.,1080.][level]/maxf(1.,pixels),.42,1.)
+    var sizes=[1024,2048,2048,4096] if mobile else [2048,4096,8192,8192]
+    RenderingServer.directional_shadow_atlas_set_size(sizes[level],true)
+    env.ssil_enabled=not mobile and level>=2
+    env.ssr_enabled=not mobile and level>0
+    env.ssao_enabled=not mobile and level>0
     env.ssr_max_steps=[16,24,48,64][level]
     player.get_viewport().msaa_3d=[Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_2X,Viewport.MSAA_4X][level]
 
