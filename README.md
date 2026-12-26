@@ -2,7 +2,7 @@
 
 第一人称与第三人称校园漫游。穿过南门，到教室写几行字，在球场投篮，或者从荷塘上方飞过。四季、降雨和积雪可以在游戏内切换。
 
-[**下载 Windows 64 位游戏**](../../releases/latest/download/HXYZ-Windows-x64.zip)　·　[开发资源包](../../releases/latest/download/HXYZ-Assets.zip)　·　[全部版本](../../releases)
+[**下载 Windows 64 位游戏**](https://github.com/HotRain927/HXYZ/releases/latest/download/HXYZ-Windows-x64.zip)　·　[开发资源包](https://github.com/HotRain927/HXYZ/releases/latest/download/HXYZ-Assets.zip)　·　[全部版本](https://github.com/HotRain927/HXYZ/releases)
 
 ![教学楼与荷塘的傍晚](preview.jpg)
 
