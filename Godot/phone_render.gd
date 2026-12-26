@@ -37,6 +37,13 @@ func install(visitor,campus,light,environment:Environment):
     get_window().focus_entered.connect(bind_sky.bind(environment))
     var model=campus.get_node("Model")
     var occlusion:={}
+    var prepared:Dictionary={}
+    var hits:=0
+    if FileAccess.file_exists("res://mobile_walls.bin") and not OS.get_cmdline_user_args().has("--bake-walls"):
+        var file=FileAccess.open_compressed("res://mobile_walls.bin",FileAccess.READ,FileAccess.COMPRESSION_ZSTD)
+        if file:
+            var records=file.get_var()
+            if records is Dictionary:prepared=records
     var clusters:={}
     for item in model.get_children():
         if not item is MeshInstance3D:continue
@@ -65,7 +72,18 @@ func install(visitor,campus,light,environment:Environment):
                 item.add_child(shade)
                 item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         if kind in ["Room","A","B","C","D","Dining","Residence","Gym","Forum","Hall","Stair","EndStair"]:
-            if not occlusion.has(item.mesh):occlusion[item.mesh]=walls(item)
+            if not occlusion.has(item.mesh):
+                # Offline triangles avoid GPU readbacks on the first frame.
+                var entry:Array=prepared.get(String(item.name),[])
+                if entry.size() in [2,4] and entry[0]==item.mesh.get_aabb() and entry[1]==item.mesh.get_surface_count():
+                    var shape:ArrayOccluder3D
+                    if entry.size()==4:
+                        shape=ArrayOccluder3D.new()
+                        shape.set_arrays(entry[2],entry[3])
+                    occlusion[item.mesh]=shape
+                    hits+=1
+                else:
+                    occlusion[item.mesh]=walls(item)
             if occlusion[item.mesh]!=null:
                 var blocker=OccluderInstance3D.new()
                 blocker.occluder=occlusion[item.mesh]
@@ -76,6 +94,7 @@ func install(visitor,campus,light,environment:Environment):
             var key=[cell,distant.mesh]
             if not clusters.has(key):clusters[key]=[]
             clusters[key].append(distant)
+    print("CampusBoot prepared walls ",hits,"/",occlusion.size())
     for group in clusters.values():
         if group.size()<3:continue
         var center:Vector3=Vector3.ZERO

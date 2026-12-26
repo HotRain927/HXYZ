@@ -1,0 +1,163 @@
+extends CanvasLayer
+
+# Keep the first scene free of references to the campus or its scripts.
+const TOUR="res://Tour.tscn"
+const MODEL="res://Huaxian.glb"
+var status:Label
+var meter:ProgressBar
+var retry:Button
+var start_ms:=0
+var cache:Array[Resource]=[]
+var worker:=-1
+var busy:=false
+var font:=SystemFont.new()
+
+func _ready():
+    if not OS.has_feature("android") and not OS.get_cmdline_user_args().has("--phone-profile"):
+        get_tree().change_scene_to_file.call_deferred(TOUR)
+        return
+    font.font_names=PackedStringArray(["Noto Sans CJK SC","Droid Sans Fallback","Microsoft YaHei UI"])
+    var bg=ColorRect.new()
+    bg.color=Color("102f43")
+    add_child(bg)
+    bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    var center=CenterContainer.new()
+    add_child(center)
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    var stack=VBoxContainer.new()
+    stack.add_theme_constant_override("separation",16)
+    center.add_child(stack)
+    var icon=TextureRect.new()
+    icon.texture=load("res://campus.svg")
+    icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+    icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    icon.custom_minimum_size=Vector2(0,112)
+    stack.add_child(icon)
+    caption(stack,"滑县一中",40,Color("fff4db"))
+    meter=ProgressBar.new()
+    meter.custom_minimum_size=Vector2(400,7)
+    meter.show_percentage=false
+    for part in ["background","fill"]:
+        var style=StyleBoxFlat.new()
+        style.bg_color=Color("284c60") if part=="background" else Color("7ee2ce")
+        style.set_corner_radius_all(4)
+        meter.add_theme_stylebox_override(part,style)
+    stack.add_child(meter)
+    status=caption(stack,"正在启动校园漫游",20,Color("c8e3ea"))
+    retry=Button.new()
+    retry.text="重新加载"
+    retry.add_theme_font_override("font",font)
+    retry.custom_minimum_size.y=55
+    retry.hide()
+    retry.pressed.connect(begin)
+    stack.add_child(retry)
+    begin.call_deferred()
+
+func caption(parent:Control,words:String,size:int,tint:Color)->Label:
+    var label=Label.new()
+    label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    label.add_theme_font_override("font",font)
+    label.add_theme_font_size_override("font_size",size)
+    label.add_theme_color_override("font_color",tint)
+    label.text=words
+    parent.add_child(label)
+    return label
+
+func stage(words:String,value:float):
+    meter.value=value
+    status.text=words
+    print("CampusBoot ",Time.get_ticks_msec()," ",words)
+
+func begin():
+    if busy:return
+    busy=true
+    start_ms=Time.get_ticks_msec()
+    retry.hide()
+    stage("正在读取校园模型",2)
+    # Give Android a real first frame before parsing the large imported scene.
+    await get_tree().process_frame
+    await get_tree().process_frame
+    worker=WorkerThreadPool.add_task(warm_assets)
+    if not await fetch(MODEL,2,53):
+        fail("校园模型")
+        return
+    stage("正在加载场景和材质",54)
+    if not await fetch(TOUR,54,75):
+        fail("校园场景")
+        return
+    var packed=cache.back() as PackedScene
+    stage("正在准备光照和声音",76)
+    while not WorkerThreadPool.is_task_completed(worker):
+        await get_tree().process_frame
+    finish_worker()
+    if not packed:
+        fail("校园场景")
+        return
+    stage("正在布置校园",84)
+    await get_tree().process_frame
+    var game=packed.instantiate()
+    if not game:
+        fail("场景初始化")
+        return
+    stage("正在生成首帧",93)
+    await get_tree().process_frame
+    var tree=get_tree()
+    tree.root.add_child(game)
+    tree.current_scene=game
+    cache.clear()
+    warmed.clear()
+    await tree.process_frame
+    print("CampusBoot playable ",Time.get_ticks_msec()," elapsed ",Time.get_ticks_msec()-start_ms)
+    queue_free()
+
+func fetch(path:String,low:float,high:float)->bool:
+    if ResourceLoader.load_threaded_request(path)!=OK:return false
+    var progress=[]
+    var caption_text=status.text
+    while true:
+        var state=ResourceLoader.load_threaded_get_status(path,progress)
+        if state==ResourceLoader.THREAD_LOAD_LOADED:
+            var asset=ResourceLoader.load_threaded_get(path)
+            if not asset:return false
+            cache.append(asset)
+            return true
+        if state!=ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+            if state==ResourceLoader.THREAD_LOAD_FAILED:ResourceLoader.load_threaded_get(path)
+            return false
+        if progress.size()>0:meter.value=lerpf(low,high,clampf(progress[0],0.,1.))
+        var seconds=int((Time.get_ticks_msec()-start_ms)/1000.)
+        status.text=caption_text+"  ·  "+str(seconds)+" s"
+        await get_tree().process_frame
+    return false
+
+# Keep strong references until the normal setup code has taken ownership.
+# These resources are otherwise opened synchronously in _ready().
+var warmed:Array[Resource]=[]
+func warm_assets():
+    for folder in ["res://sfx/shoes/","res://Baked/"]:
+        for file in ResourceLoader.list_directory(folder):
+            if file.ends_with(".wav") or file.ends_with(".res") or file.ends_with(".lmbake") or file.ends_with("_NR.png") or file.ends_with("_Color.png"):
+                var asset=ResourceLoader.load(folder+file)
+                if asset:warmed.append(asset)
+
+func finish_worker():
+    if worker!=-1:
+        WorkerThreadPool.wait_for_task_completion(worker)
+        worker=-1
+
+func _exit_tree():
+    finish_worker()
+
+func fail(part:String):
+    stage(part+"加载失败，请重试",0)
+    finish_worker()
+    cache.clear()
+    warmed.clear()
+    busy=false
+    retry.show()
+
+func _input(event:InputEvent):
+    if not busy and retry and retry.visible and event is InputEventScreenTouch and event.pressed:
+        if retry.get_global_rect().has_point(event.position):
+            get_viewport().set_input_as_handled()
+            begin()

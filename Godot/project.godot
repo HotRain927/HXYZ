@@ -4,10 +4,15 @@ config_version=5
 config/icon="res://campus.svg"
 config/quit_on_go_back.android=false
 config/name="滑县一中 · 校园漫游"
-run/main_scene="res://Tour.tscn"
+run/main_scene="res://Boot.tscn"
+run/main_scene.windows="res://Tour.tscn"
 config/features=PackedStringArray("4.3", "Forward Plus")
 boot_splash/bg_color=Color(0.12,0.18,0.22,1)
 boot_splash/show_image=false
+boot_splash/show_image.android=true
+boot_splash/image="res://boot_icon.png"
+boot_splash/fullsize=false
+boot_splash/bg_color.android=Color(0.063,0.184,0.263,1)
 
 [display]
 window/size/viewport_width=1366
