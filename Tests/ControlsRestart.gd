@@ -1,6 +1,7 @@
 extends SceneTree
 # Run twice with -- write then -- read. This path never points to player data.
 class WeatherStub:
+    var phone=null
     func quality(_level):pass
 var weather=WeatherStub.new()
 func _initialize():
@@ -17,8 +18,7 @@ func _initialize():
         print("Saved test profile ",keys.status)
         quit(0 if keys.status.is_empty() else 1)
     elif args[0]=="read":
-        keys.restore()
-        var ok=keys.bindings[KEY_W]==KEY_UP and keys.bindings[KEY_SHIFT]==KEY_G and keys.bindings[KEY_M]==-8 and keys.options.sensitivity==127
+        var ok=keys.restore() and keys.bindings[KEY_W]==KEY_UP and keys.bindings[KEY_SHIFT]==KEY_G and keys.bindings[KEY_M]==-8 and keys.options.sensitivity==127
         print("Restart restored ",ok)
         if ok:DirAccess.remove_absolute(ProjectSettings.globalize_path(keys.path))
         quit(0 if ok else 1)

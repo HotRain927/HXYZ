@@ -4,7 +4,7 @@ extends Node3D
 const SIZE:=[4,8]
 const SIDE:=[27,21]
 const RADII:=[[5.,14.],[7.,20.],[10.,26.],[13.,33.]]
-var cells:=preload("res://lawn_cells.png").get_image()
+var cells:Image
 var grids:Array[MultiMesh]=[]
 var materials:Array[ShaderMaterial]=[]
 var pools:=[[],[]]
@@ -13,7 +13,8 @@ var idle:=[[],[]]
 var previous:=[Vector3i.MAX,Vector3i.MAX]
 var quality_level:=2
 
-func install(weather:Array[ShaderMaterial]):
+func install(weather:Array[ShaderMaterial],prepared:Resource=null):
+    cells=prepared.get_meta("lawn_cells") if prepared else preload("res://lawn_cells.png").get_image()
     for k in 2:
         var mm:=MultiMesh.new()
         mm.transform_format=MultiMesh.TRANSFORM_3D

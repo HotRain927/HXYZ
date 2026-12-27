@@ -70,6 +70,14 @@ func stage(words:String,value:float):
     status.text=words
     print("CampusBoot ",Time.get_ticks_msec()," ",words)
 
+# Keep the loading UI responsive even while the 3D viewport is suspended.
+# Submit the status before the next expensive render-thread operation.
+func checkpoint(text:String,percent:int):
+    stage(text,percent)
+    await get_tree().process_frame
+    if DisplayServer.get_name()!="headless":
+        await get_tree().process_frame
+
 func begin():
     if busy:return
     busy=true
@@ -95,7 +103,10 @@ func begin():
     if not packed:
         fail("校园场景")
         return
-    stage("正在布置校园",84)
+    if not prepared or not prepared.has_meta("hedges") or not prepared.has_meta("ground_lookup") or not prepared.has_meta("shore") or not prepared.has_meta("lawn_cells"):
+        fail("校园地形数据")
+        return
+    stage("正在布置校园",77)
     await get_tree().process_frame
     var game=packed.instantiate()
     if not game:
@@ -114,27 +125,43 @@ func begin():
     game.process_mode=Node.PROCESS_MODE_DISABLED
     sun.shadow_enabled=false
     camera.far=56.
-    stage("正在布置教学楼和道路",86)
-    await tree.process_frame
+    # Attaching the camera must not start drawing an incomplete 3D world.
+    var viewport=tree.root
+    var was_disabled=viewport.disable_3d
+    viewport.disable_3d=true
+    await checkpoint("布置教学楼和道路",78)
     tree.root.add_child(game)
-    stage("正在准备荷塘和人物",89)
-    await tree.process_frame
+    await checkpoint("加载人物骨骼",79)
+    player.set_meta("staged_start",true)
     game.add_child(player)
     player.owner=game
+    await checkpoint("准备人物和动作",80)
+    await player.prepare_player(checkpoint,prepared)
+    prepared=null
     cache.clear()
     warmed.clear()
     if not is_instance_valid(player.get("touch")) or not is_instance_valid(player.get("weather")):
+        viewport.disable_3d=was_disabled
         game.queue_free()
         fail("人物和触控")
         return
     # Limit the first draw to the south entrance. Do not run gameplay
     # until the selected quality and original view distance are restored.
-    stage("正在绘制南门",92)
+    await checkpoint("绘制天空",91)
+    var layers=camera.cull_mask
+    camera.cull_mask=0
+    viewport.disable_3d=was_disabled
     await tree.process_frame
-    stage("正在绘制校园远景",95)
+    await checkpoint("绘制人物",92)
+    camera.cull_mask=layers & 2
+    await tree.process_frame
+    await checkpoint("绘制南门",93)
+    camera.cull_mask=layers
+    await tree.process_frame
+    await checkpoint("绘制校园远景",95)
     camera.far=distance
     await tree.process_frame
-    stage("正在准备阳光和阴影",98)
+    await checkpoint("准备阳光和阴影",98)
     sun.shadow_enabled=shadows
     await tree.process_frame
     game.process_mode=Node.PROCESS_MODE_INHERIT
@@ -165,9 +192,11 @@ func fetch(path:String,low:float,high:float)->bool:
 # Keep strong references until the normal setup code has taken ownership.
 # These resources are otherwise opened synchronously in _ready().
 var warmed:Array[Resource]=[]
+var prepared:Resource
 func warm_assets():
+    prepared=load("res://mobile_start.res")
     warmed.append(load("res://mobile_pond.res"))
-    for folder in ["res://sfx/shoes/","res://Baked/"]:
+    for folder in ["res://sfx/shoes/","res://sfx/","res://Baked/"]:
         for file in ResourceLoader.list_directory(folder):
             if file.ends_with(".wav") or file.ends_with(".res") or file.ends_with(".lmbake") or file.ends_with("_NR.png") or file.ends_with("_Color.png"):
                 var asset=ResourceLoader.load(folder+file)

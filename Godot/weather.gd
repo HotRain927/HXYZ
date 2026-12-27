@@ -87,12 +87,14 @@ var drift:=0.0
 var tick:=0.0
 var ambient_level:=0.0
 
-func setup(campus:Node3D, visitor:CharacterBody3D) -> void:
+func setup(campus:Node3D, visitor:CharacterBody3D, progress:=Callable(), prepared:Resource=null):
     player=visitor
     sun=campus.get_node("Sun")
     env=campus.get_node("Daylight").environment
-    lookup=LOOKUP.get_image()
-    basins.install(campus)
+    # The phone already has these images in CPU memory, independent of the
+    # live compressed textures. Avoid a render-thread fence for get_image().
+    lookup=prepared.get_meta("ground_lookup") if prepared else LOOKUP.get_image()
+    basins.install(campus,prepared)
     water.resource_name="Pond"
     water.shader=preload("res://water.gdshader")
     water.set_shader_parameter("shore",SHORE)
@@ -110,16 +112,22 @@ func setup(campus:Node3D, visitor:CharacterBody3D) -> void:
         probe.enable_shadows=false
         probe.update_mode=ReflectionProbe.UPDATE_ONCE
         campus.add_child(probe)
+    if progress.is_valid():await progress.call("布置灯光和荷塘",82)
     cycle.install(campus)
     foliage.append(preload("res://lotus.gd").install(campus.get_node("Model"),basins))
     foliage.append(campus.get_node("Model/PondBank").material_override)
     preload("res://lotus.gd").seasonal_plants(campus.get_node("Model"),foliage)
+    if progress.is_valid():await progress.call("准备地面和建筑",83)
     var seen:={}
     var converted:={}
+    var slice_start=Time.get_ticks_msec()
     for instance in campus.get_node("Model").find_children("*","MeshInstance3D",true,false):
         var mesh:Mesh=instance.mesh
         if not mesh or seen.has(mesh):
             continue
+        if progress.is_valid() and Time.get_ticks_msec()-slice_start>=12:
+            await get_tree().process_frame
+            slice_start=Time.get_ticks_msec()
         seen[mesh]=true
         for i in mesh.get_surface_count():
             var base:=mesh.surface_get_material(i) as StandardMaterial3D
@@ -182,15 +190,18 @@ func setup(campus:Node3D, visitor:CharacterBody3D) -> void:
                 cut.set_shader_parameter("soil_layer",true)
                 cut.set_shader_parameter("shore",SHORE)
                 apron.set_surface_override_material(i,cut)
+    if progress.is_valid():await progress.call("布置绿篱和草地",85)
     campus.add_child(lawn)
-    hedges.install(campus,foliage,LOOKUP)
-    lawn.install(foliage)
+    hedges.install(campus,foliage,LOOKUP,prepared)
+    lawn.install(foliage,prepared)
     for m in foliage:
         if m.shader in [preload("res://lawn.gdshader"),preload("res://shore.gdshader")]:
             m.set_shader_parameter("ground",LOOKUP)
+    if progress.is_valid():await progress.call("准备天气和四季",86)
     setup_rain()
     seasons.install(campus,LOOKUP)
     if OS.has_feature("android") or OS.get_cmdline_user_args().has("--phone-profile"):
+        if progress.is_valid():await progress.call("准备建筑遮挡",87)
         phone=preload("res://phone_render.gd").new()
         add_child(phone)
         phone.install(visitor,campus,sun,env)

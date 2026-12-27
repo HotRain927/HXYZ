@@ -5,8 +5,8 @@ var mask:Image
 var bed:=ShaderMaterial.new()
 var particles:=MultiMeshInstance3D.new()
 
-func install(campus:Node3D):
-    mask=SHORE.get_image()
+func install(campus:Node3D,prepared:Resource=null):
+    mask=prepared.get_meta("shore") if prepared else SHORE.get_image()
     bed.shader=preload("res://bed.gdshader")
     bed.set_shader_parameter("shore",SHORE)
     bed.set_shader_parameter("field",preload("res://weather_noise.png"))

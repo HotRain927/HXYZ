@@ -29,20 +29,21 @@ func setup(player):
     if owner.weather.phone!=null:
         options.quality=2
         options.fps=2
-        apply("quality")
-        apply("fps")
     # Diagnostic SceneTree runs must not modify the player's preferences.
     if OS.get_cmdline_args().has("--script"):
         path=""
-        return
-    restore()
+    # Avoid allocating a default shadow atlas and MSAA buffers before the
+    # saved profile is known. New installations still use the phone defaults.
+    if not restore() and owner.weather.phone!=null:
+        apply("quality")
+        apply("fps")
 
 func defaults():
     for id in labels:bindings[id]=id
 
-func restore():
+func restore()->bool:
     var cfg:=ConfigFile.new()
-    if path.is_empty() or cfg.load(path)!=OK:return
+    if path.is_empty() or cfg.load(path)!=OK:return false
     # Honour valid custom keys first, then reserve free defaults. Recover just
     # the missing or corrupt entries without losing unrelated custom controls.
     var seen:={}
@@ -81,6 +82,7 @@ func restore():
     options.sensitivity=clampi(options.sensitivity,20,240)
     options.volume=clampi(options.volume,0,100)
     for name in options:apply(name)
+    return true
 
 func save():
     if path=="":return

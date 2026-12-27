@@ -514,13 +514,21 @@ func setup_contact():
     add_child(contact)
 
 func _ready() -> void:
+    if not has_meta("staged_start"):
+        prepare_player()
+
+# Boot calls this after the entire Visitor subtree has entered the tree.
+# Non-mobile callers keep their synchronous _ready path.
+func prepare_player(progress:=Callable(), prepared:Resource=null):
     setup_contact()
     setup_spray()
     add_child(rise_glow)
     rise_glow.setup(avatar)
     sound_setup()
     add_child(weather)
-    weather.setup(campus,self)
+    if progress.is_valid():await progress.call("读取地形和水域",81)
+    await weather.setup(campus,self,progress,prepared)
+    if progress.is_valid():await progress.call("准备脚步和环境声",88)
     setup_foley()
     acoustics.setup(self,shoes.channels,effects)
     var f := SystemFont.new()
@@ -551,7 +559,9 @@ func _ready() -> void:
     camera_ball.radius=0.152
     probe.shape=camera_ball
     probe.exclude=[get_rid()]
+    if progress.is_valid():await progress.call("应用画质设置",89)
     keys.setup(self)
+    if progress.is_valid():await progress.call("准备触控和菜单",90)
     var layer:=CanvasLayer.new()
     layer.layer=12
     add_child(layer)
