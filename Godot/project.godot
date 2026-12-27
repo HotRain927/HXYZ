@@ -33,6 +33,7 @@ rendering_device/driver.android="vulkan"
 rendering_device/fallback_to_opengl3.android=true
 textures/vram_compression/import_etc2_astc=true
 lights_and_shadows/directional_shadow/size.android=2048
+lights_and_shadows/directional_shadow/16_bits.android=false
 anti_aliasing/quality/msaa_3d.android=0
 anti_aliasing/quality/screen_space_aa.android=1
 environment/ssao/half_size.android=true

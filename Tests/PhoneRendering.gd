@@ -30,6 +30,10 @@ func run():
         p.keys.options.quality=level
         p.keys.apply("quality")
         check(phone.floor_scale>0 and phone.floor_scale<=phone.ceiling and phone.ceiling<=1.,"scale bounds")
+        p.weather.cycle.update(3.,float(level)/3.,true)
+        check(phone.sun.shadow_enabled and phone.sun.shadow_bias>=.09 and phone.sun.shadow_normal_bias>=1.,"plaza shadow bias")
+        check(is_zero_approx(phone.sun.light_angular_distance),"stable sun filter")
+        check(root.msaa_3d==Viewport.MSAA_DISABLED and root.screen_space_aa==Viewport.SCREEN_SPACE_AA_FXAA,"single sample with FXAA")
         env.background_mode=Environment.BG_COLOR
         root.focus_entered.emit()
         check(env.background_mode==Environment.BG_SKY,"sky after focus")

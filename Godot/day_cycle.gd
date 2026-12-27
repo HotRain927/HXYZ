@@ -329,7 +329,7 @@ func update(dt:float,cover:float,force:bool):
     sun.light_energy=blend.dot(Vector4(1.19,1.62,1.06,.18))*lerpf(1.,.099,diffuse)
     sun.light_specular=lerpf(.88,.09,cover)*(1.-.57*night)
     sun.shadow_blur=lerpf(1.07,2.55,diffuse)+low*.72
-    sun.light_angular_distance=lerpf(.53,1.85,diffuse)+low*.41
+    sun.light_angular_distance=0. if OS.has_feature("android") or OS.get_cmdline_user_args().has("--phone-profile") else lerpf(.53,1.85,diffuse)+low*.41
     sun.shadow_opacity=lerpf(.97,.22,diffuse)
     env.glow_intensity=lerpf(.32,.14,cover)+.13*low+.31*night
     env.tonemap_exposure=lerpf(.84,.93,cover)*(1.-.075*low-.12*night)

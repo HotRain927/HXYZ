@@ -183,6 +183,12 @@ func begin():
     await tree.process_frame
     await checkpoint("准备阳光和阴影",98)
     sun.shadow_enabled=shadows
+    if mobile and DisplayServer.get_name()!="headless":
+        # process_frame precedes drawing. Keep the loader up until the
+        # final-size viewport with both shadow cascades has actually drawn.
+        await RenderingServer.frame_post_draw
+        await tree.process_frame
+        await RenderingServer.frame_post_draw
     await tree.process_frame
     game.process_mode=Node.PROCESS_MODE_INHERIT
     tree.current_scene=game

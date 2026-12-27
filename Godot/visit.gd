@@ -254,7 +254,13 @@ var clear_query := PhysicsShapeQueryParameters3D.new()
 func sound_setup() -> void:
     for id in ["swing","belly_laugh","takeoff","tumble","water0","rise_chime"]:
         var a := AudioStreamPlayer.new()
-        a.stream=load("res://sfx/"+("tumble" if id=="belly_laugh" else id)+".wav")
+        # Bind the same recordings on desktop and Android when packaged.
+        var clip:String=id
+        if id=="rise_chime" and ResourceLoader.exists("res://sfx/Aces.wav"):
+            clip="Aces"
+        elif id=="belly_laugh" and not ResourceLoader.exists("res://sfx/belly_laugh.wav"):
+            clip="tumble"
+        a.stream=load("res://sfx/"+clip+".wav")
         a.name=id
         add_child(a)
         effects[id]=a

@@ -187,8 +187,15 @@ func quality(q:int):
     sun.directional_shadow_split_1=[.24,.21,.19,.16][q]
     sun.directional_shadow_blend_splits=true
     shadow_distance(player.global_position.y)
-    RenderingServer.directional_shadow_atlas_set_size([1024,2048,2048,4096][q],true)
-    view.msaa_3d=Viewport.MSAA_DISABLED if q<2 else Viewport.MSAA_2X
+    # Broad, flat plaza meshes need more depth precision than a D16 cascade.
+    # Use fixed-radius filtering on phones, including after a time change.
+    sun.shadow_bias=.10
+    sun.shadow_normal_bias=1.25
+    sun.light_angular_distance=0.
+    RenderingServer.directional_shadow_atlas_set_size([1024,2048,2048,4096][q],false)
+    # Keep the same single-sample render pass across startup and dynamic
+    # resolution changes. FXAA stays on for all four phone profiles.
+    view.msaa_3d=Viewport.MSAA_DISABLED
     view.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA
     resize()
 
