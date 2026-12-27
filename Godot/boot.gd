@@ -147,15 +147,35 @@ func begin():
         return
     # Limit the first draw to the south entrance. Do not run gameplay
     # until the selected quality and original view distance are restored.
-    await checkpoint("绘制天空",91)
+    # The first render target is hidden under the loader. Start at the
+    # selected profile's lower bound, with no reflection or post processing.
+    var mobile=RenderingServer.get_current_rendering_method()=="mobile"
+    var original_env=camera.environment
+    if mobile:
+        await checkpoint("初始化移动渲染",91)
+        var clear=Environment.new()
+        clear.background_mode=Environment.BG_COLOR
+        clear.ambient_light_source=Environment.AMBIENT_SOURCE_DISABLED
+        clear.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
+        camera.environment=clear
+        viewport.scaling_3d_scale=player.weather.phone.floor_scale
+    else:
+        await checkpoint("绘制天空",91)
     var layers=camera.cull_mask
     camera.cull_mask=0
     viewport.disable_3d=was_disabled
     await tree.process_frame
-    await checkpoint("绘制人物",92)
+    if mobile:
+        await checkpoint("加载云层和天光",92)
+        camera.environment=original_env
+        await tree.process_frame
+    await checkpoint("绘制人物",93 if mobile else 92)
     camera.cull_mask=layers & 2
     await tree.process_frame
-    await checkpoint("绘制南门",93)
+    await checkpoint("绘制南门",94 if mobile else 93)
+    if mobile:
+        # Re-evaluate the window size in case orientation changed during boot.
+        player.weather.phone.resize()
     camera.cull_mask=layers
     await tree.process_frame
     await checkpoint("绘制校园远景",95)

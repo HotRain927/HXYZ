@@ -1,5 +1,5 @@
 extends SceneTree
-# --headless --script ../Tests/AndroidBoot.gd -- --phone-profile --touch-preview
+# --headless --rendering-method mobile --script ../Tests/AndroidBoot.gd -- --phone-profile --touch-preview
 func _initialize():
     run.call_deferred()
 
@@ -30,6 +30,28 @@ func run():
     var visitor=current_scene.get_node("Visitor")
     var ok=visitor.touch!=null and visitor.weather.phone!=null and visitor.campus.shape_count>20000
     ok=ok and visitor.weather.env.background_mode==Environment.BG_SKY
+    var env=visitor.weather.env
+    var mobile=RenderingServer.get_current_rendering_method()=="mobile"
+    ok=ok and ProjectSettings.get_setting("rendering/renderer/rendering_method.android")=="mobile"
+    ok=ok and ProjectSettings.get_setting("rendering/renderer/rendering_method.mobile")=="mobile"
+    ok=ok and ProjectSettings.get_setting("rendering/rendering_device/driver.android")=="vulkan"
+    ok=ok and visitor.eye.environment==null and env.sky!=null
+    ok=ok and env.sky.sky_material.shader==load("res://atmosphere.gdshader")
+    for key in ["clouds","nimbus","field"]:
+        ok=ok and env.sky.sky_material.get_shader_parameter(key)!=null
+    if mobile:
+        ok=ok and stages.has(94) and not env.ssil_enabled and not env.ssr_enabled and not env.ssao_enabled
+        ok=ok and is_equal_approx(root.scaling_3d_scale,visitor.weather.phone.ceiling)
+        var room=visitor.campus.get_node("Model/Room_A_S101")
+        var contact=false
+        for i in room.mesh.get_surface_count():
+            var mat=room.get_active_material(i)
+            if mat is ShaderMaterial and mat.resource_name=="Plaster":
+                contact=mat.get_shader_parameter("room_plaster")==true
+        ok=ok and contact
+    elif RenderingServer.get_current_rendering_method()=="forward_plus":
+        ok=ok and env.ssil_enabled and env.ssr_enabled and env.ssao_enabled
+    print("Startup renderer=",RenderingServer.get_current_rendering_method()," sky=",env.sky.sky_material.get_shader_parameter("clouds").get_width()," AA=",root.msaa_3d," scale=",root.scaling_3d_scale)
     ok=ok and visitor.shoes.banks.size()==36 and visitor.eye.is_current()
     for bank in visitor.shoes.banks.values():
         if bank.has(null):ok=false

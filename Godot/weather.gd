@@ -120,6 +120,8 @@ func setup(campus:Node3D, visitor:CharacterBody3D, progress:=Callable(), prepare
     if progress.is_valid():await progress.call("准备地面和建筑",83)
     var seen:={}
     var converted:={}
+    var mobile_rooms:={}
+    var mobile=RenderingServer.get_current_rendering_method()=="mobile"
     var slice_start=Time.get_ticks_msec()
     for instance in campus.get_node("Model").find_children("*","MeshInstance3D",true,false):
         var mesh:Mesh=instance.mesh
@@ -173,7 +175,17 @@ func setup(campus:Node3D, visitor:CharacterBody3D, progress:=Callable(), prepare
             if not PAVING.contains(" "+label+" "):continue
             if not converted.has(base):
                 converted[base]=finish(base,label)
-            mesh.surface_set_material(i,converted[base])
+            # The mobile renderer has no screen-space AO. Keep the shared
+            # exterior plaster untouched and shade the room's own corners.
+            if mobile and label=="Plaster" and instance.name.begins_with("Room_"):
+                if not mobile_rooms.has(base):
+                    var walls=converted[base].duplicate()
+                    walls.set_shader_parameter("room_plaster",true)
+                    mobile_rooms[base]=walls
+                    finishes.append(walls)
+                mesh.surface_set_material(i,mobile_rooms[base])
+            else:
+                mesh.surface_set_material(i,converted[base])
     var apron:=campus.get_node_or_null("Model/Campus_Base") as MeshInstance3D
     if apron:
         for i in apron.mesh.get_surface_count():

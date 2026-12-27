@@ -26,9 +26,16 @@ uniform float joint_uv=0.;
 #include "res://meadow.gdshaderinc"
 uniform bool baked=false;
 uniform bool arcade=false;
+#if CURRENT_RENDERER == RENDERER_MOBILE
+uniform bool room_plaster=false;
+varying vec3 room_pos;
+#endif
 varying vec3 world;
 varying float upward;
 void vertex(){
+    #if CURRENT_RENDERER == RENDERER_MOBILE
+    room_pos=VERTEX;
+    #endif
     world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
     upward=(MODEL_NORMAL_MATRIX*NORMAL).y;
 }
@@ -153,6 +160,18 @@ void fragment(){
         disturbance+=flow*.032*rain*water;
     }
     ALBEDO=paint*(.90+.17*vari.r+.09*(micro-.5))*(1.-.30*damp-.15*water);
+    #if CURRENT_RENDERER == RENDERER_MOBILE
+    if(room_plaster && room_pos.z> -3.94){
+        // Distance to the second nearest plane darkens only intersections.
+        // The board occupies 3.90 x 1.18 m on the front wall, centred at z=2.
+        vec3 gap=abs(vec3(6.36,1.91,5.86)-abs(room_pos-vec3(0.,1.91,1.96)));
+        float corner=min(max(gap.x,gap.y),max(min(gap.x,gap.y),gap.z));
+        vec2 edge=max(abs(room_pos.zy-vec2(2.,1.71))-vec2(1.95,.59),vec2(0.));
+        float board=max(abs(room_pos.x+6.36),length(edge));
+        float contact=.26*(1.-smoothstep(.0,.52,corner))+.32*(1.-smoothstep(.0,.17,board));
+        ALBEDO*=1.-contact*close_up;
+    }
+    #endif
     vec4 details=texture(relief,coord);
     float relief_roughness=(baked?(details.a-.5)*.43:0.)+abrasion;
     AO=baked?mix(details.b,1.,water):1.;

@@ -27,8 +27,9 @@ pointing/emulate_mouse_from_touch.android=false
 
 [rendering]
 renderer/rendering_method="forward_plus"
-renderer/rendering_method.mobile="forward_plus"
-renderer/rendering_method.android="forward_plus"
+renderer/rendering_method.mobile="mobile"
+renderer/rendering_method.android="mobile"
+rendering_device/driver.android="vulkan"
 rendering_device/fallback_to_opengl3.android=true
 textures/vram_compression/import_etc2_astc=true
 lights_and_shadows/directional_shadow/size.android=2048

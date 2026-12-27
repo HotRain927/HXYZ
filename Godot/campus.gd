@@ -73,6 +73,13 @@ func _batch_groves(groups: Dictionary) -> void:
 
 
 func _ready() -> void:
+    # Keep unsupported screen passes out of the mobile environment even
+    # while loading the scene, before the saved quality profile runs.
+    if RenderingServer.get_current_rendering_method()=="forward_plus":
+        var daylight:Environment=$Daylight.environment
+        daylight.ssao_enabled=true
+        daylight.ssil_enabled=true
+        daylight.ssr_enabled=true
     preload("res://campus_light.gd").install(self)
     var raw := FileAccess.get_file_as_string("res://solids.json")
     var shapes: Array = JSON.parse_string(raw)
