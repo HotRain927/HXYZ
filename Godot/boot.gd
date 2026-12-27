@@ -34,6 +34,8 @@ func _ready():
     icon.custom_minimum_size=Vector2(0,112)
     stack.add_child(icon)
     caption(stack,"滑县一中",40,Color("fff4db"))
+    var renderer=RenderingServer.get_current_rendering_method()
+    print("CampusBoot renderer ",renderer)
     meter=ProgressBar.new()
     meter.custom_minimum_size=Vector2(400,7)
     meter.show_percentage=false
@@ -99,14 +101,44 @@ func begin():
     if not game:
         fail("场景初始化")
         return
-    stage("正在生成首帧",93)
-    await get_tree().process_frame
     var tree=get_tree()
+    var player=game.get_node("Visitor")
+    var sun=game.get_node("Campus/Sun")
+    var shadows=sun.shadow_enabled
+    var camera=player.get_node("Eye")
+    var distance=camera.far
+    # Do not attach the camera when adding the campus. This lets the
+    # collision and lightmap work complete before starting a GPU frame.
+    player.owner=null
+    game.remove_child(player)
+    game.process_mode=Node.PROCESS_MODE_DISABLED
+    sun.shadow_enabled=false
+    camera.far=56.
+    stage("正在布置教学楼和道路",86)
+    await tree.process_frame
     tree.root.add_child(game)
-    tree.current_scene=game
+    stage("正在准备荷塘和人物",89)
+    await tree.process_frame
+    game.add_child(player)
+    player.owner=game
     cache.clear()
     warmed.clear()
+    if not is_instance_valid(player.get("touch")) or not is_instance_valid(player.get("weather")):
+        game.queue_free()
+        fail("人物和触控")
+        return
+    # Limit the first draw to the south entrance. Do not run gameplay
+    # until the selected quality and original view distance are restored.
+    stage("正在绘制南门",92)
     await tree.process_frame
+    stage("正在绘制校园远景",95)
+    camera.far=distance
+    await tree.process_frame
+    stage("正在准备阳光和阴影",98)
+    sun.shadow_enabled=shadows
+    await tree.process_frame
+    game.process_mode=Node.PROCESS_MODE_INHERIT
+    tree.current_scene=game
     print("CampusBoot playable ",Time.get_ticks_msec()," elapsed ",Time.get_ticks_msec()-start_ms)
     queue_free()
 
@@ -134,6 +166,7 @@ func fetch(path:String,low:float,high:float)->bool:
 # These resources are otherwise opened synchronously in _ready().
 var warmed:Array[Resource]=[]
 func warm_assets():
+    warmed.append(load("res://mobile_pond.res"))
     for folder in ["res://sfx/shoes/","res://Baked/"]:
         for file in ResourceLoader.list_directory(folder):
             if file.ends_with(".wav") or file.ends_with(".res") or file.ends_with(".lmbake") or file.ends_with("_NR.png") or file.ends_with("_Color.png"):

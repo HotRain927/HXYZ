@@ -17,7 +17,9 @@ func run():
         push_error("Expected the standalone loading screen")
         quit(1)
         return
+    var stages:={}
     while current_scene==boot:
+        stages[int(boot.meter.value)]=true
         if Time.get_ticks_msec()>120000 or boot.retry.visible:
             push_error("Campus startup failed at "+boot.status.text)
             quit(1)
@@ -30,5 +32,27 @@ func run():
     ok=ok and visitor.shoes.banks.size()==36 and visitor.eye.is_current()
     for bank in visitor.shoes.banks.values():
         if bank.has(null):ok=false
+    for n in [86,89,92,95,98]:
+        if not stages.has(n):ok=false
+    ok=ok and visitor.campus.get_node("Sun").shadow_enabled and is_equal_approx(visitor.eye.far,1450.)
+    ok=ok and visitor.can_process() and visitor.touch.can_process()
+    var origin=visitor.global_position
+    visitor.touch.layout()
+    var press=InputEventScreenTouch.new()
+    press.index=1
+    press.position=visitor.touch.base
+    press.pressed=true
+    root.push_input(press,true)
+    var drag=InputEventScreenDrag.new()
+    drag.index=1
+    drag.relative=Vector2.UP*120.
+    drag.position=press.position+drag.relative
+    root.push_input(drag,true)
+    for i in 24:await physics_frame
+    press.pressed=false
+    root.push_input(press,true)
+    var walked=visitor.global_position.distance_to(origin)
+    ok=ok and walked>.5 and visitor.is_on_floor()
+    print("Boot stages=",stages.keys()," walked=",walked)
     print("AndroidBoot passed=",ok," elapsed_ms=",Time.get_ticks_msec())
     quit(0 if ok else 1)

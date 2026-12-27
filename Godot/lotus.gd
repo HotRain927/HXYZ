@@ -29,7 +29,7 @@ static func seasonal_plants(model:Node3D,foliage:Array[ShaderMaterial]):
 static func wet_bank(basins, centre:Vector3)->bool:
     return basins.sample_water(centre).g>=.5
 
-static func install(model:Node3D, basins, inspect_root:=Callable()) -> ShaderMaterial:
+static func install(model:Node3D, basins, inspect_root:=Callable(), bake:Resource=null) -> ShaderMaterial:
     var master:=preload("res://LotusLeaf.glb").instantiate()
     var leaf:Mesh=master.find_child("LotusLeaf",true,false).mesh
     master.free()
@@ -37,6 +37,12 @@ static func install(model:Node3D, basins, inspect_root:=Callable()) -> ShaderMat
     wax.shader=preload("res://lotus.gdshader")
     wax.set_shader_parameter("pigment",preload("res://Baked/Leaf_Color.png"))
     wax.set_shader_parameter("wax",preload("res://Baked/Leaf_NR.png"))
+    if not bake and not inspect_root.is_valid() and (OS.has_feature("android") or "--phone-profile" in OS.get_cmdline_user_args()):
+        if ResourceLoader.exists("res://mobile_pond.res"):
+            var prepared=load("res://mobile_pond.res")
+            if prepared and restore(model,prepared):
+                print("CampusBoot prepared pond")
+                return spawn(model,leaf,wax,prepared.get_meta("cells"),prepared.get_meta("rocks"),prepared.get_meta("count"))
     var rng:=RandomNumberGenerator.new()
     rng.seed=250
     var count:=0
@@ -133,6 +139,31 @@ static func install(model:Node3D, basins, inspect_root:=Callable()) -> ShaderMat
                     cells[cell].append([xf,color])
                     count+=1
             mesh.surface_remove(slot)
+    if bake:
+        bake.set_meta("cells",cells)
+        bake.set_meta("rocks",rocks)
+        bake.set_meta("count",count)
+    return spawn(model,leaf,wax,cells,rocks,count)
+
+# Keep the live GLB's original materials. Only reuse the offline-trimmed
+# surfaces and deterministic plant positions for a matching source mesh.
+static func restore(model:Node3D,data:Resource)->bool:
+    var names=["LotusWater","LotusMarginals","HallGarden"]
+    for label in names:
+        if not data.has_meta(label):return false
+        var record=data.get_meta(label)
+        var source=model.get_node(label).mesh
+        if record[2]!=source.get_surface_count() or record[3]!=source.get_aabb():return false
+    for label in names:
+        var record=data.get_meta(label)
+        var host=model.get_node(label)
+        var mesh:ArrayMesh=record[0]
+        for i in mesh.get_surface_count():
+            mesh.surface_set_material(i,host.mesh.surface_get_material(record[1][i]))
+        host.mesh=mesh
+    return true
+
+static func spawn(model:Node3D,leaf:Mesh,wax:ShaderMaterial,cells:Dictionary,rocks:Array,count:int)->ShaderMaterial:
     for cell in cells:
         var batch:Array=cells[cell]
         var origin:=Vector3(cell.x*14.+7.,0.,cell.y*14.+7.)

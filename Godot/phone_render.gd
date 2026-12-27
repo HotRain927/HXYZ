@@ -18,6 +18,8 @@ var last_cell:=Vector3i.MAX
 var batches:Array=[]
 var tuning:=true
 var slow_frames:=0
+var pressure:=0
+var last_reduction:=0
 
 func install(visitor,campus,light,environment:Environment):
     player=visitor
@@ -208,6 +210,7 @@ func reset_samples():
     gpu_total=0.
     misses=0
     good=0
+    pressure=0
 
 func _process(dt:float):
     update_clusters()
@@ -223,32 +226,48 @@ func _process(dt:float):
     if slow_frames>=5 and not player.photo_mode.active and view.scaling_3d_scale>floor_scale+.01:
         view.scaling_3d_scale=maxf(floor_scale,view.scaling_3d_scale*.8)
         slow_frames=0
+        last_reduction=now
+        cooldown=1.
+        reset_samples()
+        return
+    # React to a sustained overrun before the long averaging window.
+    # Ignore isolated shader compiles and cap the frequency of reallocations.
+    var target=Engine.max_fps if Engine.max_fps>0 else 60
+    var budget=1000./minf(target,120.)
+    var gpu=RenderingServer.viewport_get_measured_render_time_gpu(view.get_viewport_rid())
+    var load_ms=gpu if gpu>.05 else interval*1000.
+    pressure=mini(6,pressure+1) if load_ms>budget*1.22 and interval*1000.>budget*1.15 else 0
+    if pressure>=6 and now-last_reduction>900000 and not player.photo_mode.active and view.scaling_3d_scale>floor_scale+.01:
+        var factor=clampf(sqrt(budget/load_ms),.77,.91)
+        view.scaling_3d_scale=maxf(floor_scale,view.scaling_3d_scale*factor)
+        last_reduction=now
         cooldown=1.
         reset_samples()
         return
     if cooldown>0.:
         cooldown-=dt
         return
-    var gpu=RenderingServer.viewport_get_measured_render_time_gpu(view.get_viewport_rid())
     elapsed+=interval
     frames+=1
     gpu_total+=gpu
     if elapsed<.45:return
     var current=view.scaling_3d_scale
     var next=current
-    var fps=Engine.max_fps if Engine.max_fps>0 else 60
-    var budget=1000./minf(fps,120.)
     var cost=gpu_total/frames
     var avg=elapsed*1000./frames
+    # With no GPU timestamps, the frame cap keeps wall time near the budget
+    # even when the GPU has spare capacity. Probe upwards after stable frames.
+    var stable=avg<budget*1.04 if cost<=.05 else (cost<budget*.72 and avg<budget*1.08)
     if cost<=.05:cost=avg*.88
     misses=misses+1 if cost>budget*1.02 or (avg>budget*1.13 and cost>budget*.85) else 0
-    good=good+1 if cost<budget*.72 and avg<budget*1.08 else 0
+    good=good+1 if stable else 0
     if misses>=2:next=maxf(floor_scale,current-.08)
     elif good>=7:next=minf(ceiling,current+.04)
     elapsed=0.
     frames=0
     gpu_total=0.
     if absf(next-current)>.005 and not player.photo_mode.active:
+        if next<current:last_reduction=now
         view.scaling_3d_scale=next
         cooldown=1.5
         reset_samples()
